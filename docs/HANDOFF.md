@@ -43,3 +43,11 @@ node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs sg-income-tax
 ## 已知限制與下一步
 - 轉正（移除 `Beta` 標記）前須依 `languages.md` 補齊全 18 語系 UI 與通過 5 角色黑盒假人驗貨（Persona QA）。
 - 本工具未涵蓋稅務回扣（如一次性 Personal Income Tax Rebate）或自僱人士 MediSave 細項；正式申報請以 IRAS myTax Portal 為準。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T20:16:21.835Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/sg-income-tax（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/sg-income-tax/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs sg-income-tax --sync --queue` 投遞至 `webApps` 待合批收錄。
