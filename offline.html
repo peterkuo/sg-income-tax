@@ -1,0 +1,1883 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="SG IRAS Income Tax Calc — Singapore resident progressive tax calculator (0%–24%) with Earned Income, CPF, SRS, CPF Cash Top-Up, NSman, Parent/Child reliefs, and $80k cap.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="SG IRAS Income Tax Calc">
+  <meta property="og:description" content="Calculate Singapore IRAS resident personal income tax (YA 2025–2026) offline with $80k personal relief cap tracking.">
+  <title>SG IRAS Income Tax Calc</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --ink: #252f28;
+  --muted: #5b665e;
+  --accent: #2f5746;
+  --accent-soft: #e6eee9;
+  --warn: #9a5b13;
+  --warn-soft: #fbf2e1;
+  --danger: #a63429;
+  --danger-soft: #faeae8;
+  --line: #e2e0d5;
+  --soft: #ebe8dd;
+  --radius: 14px;
+  --tap-min: 44px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+* { box-sizing: border-box }
+
+/* Keep the backdrop full-bleed and the header below the upper blur. */
+:root { --top-gap: 40px }
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(40px, 6svh, 72px) }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 28px }
+}
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+}
+
+main {
+  width: min(100%, 48rem);
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.title-row strong {
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.region-badge, .ya-pill {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.ver-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  user-select: text;
+}
+
+.beta-tag { color: var(--muted); font-weight: 500 }
+.byline { color: var(--muted); opacity: 0.85 }
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+button, select, input[type="number"], #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  border: 0;
+  border-radius: 11px;
+  background: var(--soft);
+  color: inherit;
+  padding: 8px 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+select {
+  background-color: var(--bg);
+  border: 1px solid var(--line);
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: none;
+  white-space: nowrap;
+  font-size: 0.94rem;
+  background-color: var(--soft);
+  border: 0;
+}
+
+button:active { filter: brightness(0.92) }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hero-card { gap: 10px }
+
+.hero-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.status-pill {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.status-pill[data-status="taxed"] { background: var(--soft); color: var(--ink) }
+.status-pill[data-status="capped"] { background: var(--warn-soft); color: var(--warn) }
+
+.hero-metric {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+#taxPayableValue {
+  font-size: clamp(2.1rem, 7vw, 3rem);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.sub-metric {
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+
+.hero-foot {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 0.92rem;
+}
+
+.foot-pair {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.foot-right {
+  text-align: end;
+}
+
+.insight-bar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-size: 0.86rem;
+}
+
+.num { font-variant-numeric: tabular-nums }
+.muted { color: var(--muted); font-size: 0.82rem }
+.accent-text { color: var(--accent) }
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.mini-chips {
+  display: flex;
+  gap: 4px;
+}
+
+.chip-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 10px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border-radius: 9px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.stepper button {
+  min-width: 48px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  background: var(--soft);
+}
+
+.stepper input[type="number"],
+.stepper output {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  min-height: var(--tap-min);
+  display: grid;
+  place-items: center;
+}
+
+.stepper input[type="number"] {
+  cursor: text;
+}
+
+.stepper-sm {
+  width: 9.2rem;
+  flex: none;
+}
+
+.stepper-sm button {
+  min-width: 44px;
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+  min-height: 36px;
+}
+
+.preset-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pill-sm {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 10px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  flex: 1 1 auto;
+}
+
+.pill-sm[aria-pressed="true"],
+.seg-btn[aria-pressed="true"],
+.rule-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.seg-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.seg-btn {
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 8px 8px;
+  min-height: 44px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  line-height: 1.25;
+  text-align: center;
+}
+
+.age-grid, .ns-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.inline-control {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.seg-compact {
+  flex: 1 1 10rem;
+}
+
+.field-grow {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+.field-grow select {
+  width: 100%;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.cap-box {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 10px 12px;
+  display: grid;
+  gap: 6px;
+}
+
+.cap-head, .cap-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cap-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--soft);
+  overflow: hidden;
+}
+
+.cap-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  border-radius: 999px;
+  transition: width 0.16s ease;
+}
+
+.cap-fill[data-capped="true"] {
+  background: var(--warn);
+}
+
+.note-banner {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 0.82rem;
+}
+.note-banner[hidden] { display: none }
+
+.chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.chart-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 700;
+}
+
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.bracket-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.bracket-table th,
+.bracket-table td {
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+}
+
+.bracket-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.bracket-table th {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--soft);
+}
+
+.bracket-table .num-col {
+  text-align: end;
+  white-space: nowrap;
+}
+
+.bracket-table tr.is-active {
+  background: var(--surface);
+  font-weight: 600;
+}
+
+.bracket-table tr.is-empty {
+  color: var(--muted);
+  opacity: 0.65;
+}
+
+.action-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.btn-secondary {
+  flex: 1 1 12rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 600;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  padding: 8px 14px;
+}
+
+.btn-ico {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+.disclaimer {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+@media (max-width: 640px) {
+  .two-col { grid-template-columns: 1fr }
+  .ns-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+
+/* Help dialog & template update/history/footer rules */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #262d294d }
+dialog form { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+h2 { margin: 0 }
+h3 { margin: 1rem 0 .25rem; font-size: 1rem }
+p { margin-top: .25rem }
+
+.share-top-btn {
+  width: 100%;
+  margin-top: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 600;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--line);
+}
+
+.help-section {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.rule-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-block: 8px;
+}
+
+.rule-btn {
+  text-align: center;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+#offline { display: block; margin-top: 1rem; text-align: center; text-decoration: none }
+footer { border-top: 1px solid #d3d3c9; margin-top: 1.5rem; padding-top: 1rem; font-size: .92rem }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center }
+footer a, summary { color: var(--accent); cursor: pointer }
+pre { white-space: pre-wrap; overflow-wrap: anywhere }
+
+#update[hidden] { display: none }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--soft); overflow-wrap: anywhere; margin-top: 12px }
+#update:disabled { opacity: .6 }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: .94rem }
+#offline { overflow-wrap: anywhere }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line, #d3d3c9); overflow-wrap: anywhere }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer }
+#versions[open] { padding-bottom: 10px }
+#versions p { margin: 6px 0 12px; font-size: .94rem; line-height: 1.5 }
+.current-version { font-weight: 600 }
+#pastVersions { list-style: none; padding: 0; margin: 0 }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line, #d3d3c9); flex-wrap: wrap }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums }
+#pastVersions time { display: block; font-weight: 400; font-size: .85rem; color: var(--muted) }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--soft); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100% }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer }
+#versions [hidden] { display: none }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px }
+#pastVersions a:active { opacity: .72 }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: .92rem;
+  max-width: min(92vw, 26rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+#toast:popover-open, #toast.show { opacity: 1 }
+#toast.has-action { pointer-events: auto }
+#undoBtn[hidden] { display: none }
+#undoBtn {
+  min-width: auto;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">SG IRAS Income Tax</strong>
+          <span class="region-badge" data-text="regionBadge">SG Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span class="label" data-text="heroLabel">Estimated Income Tax</span>
+        <span id="statusPill" class="status-pill" data-status="safe">0% Tax-Free</span>
+      </div>
+      <div class="hero-metric">
+        <output id="taxPayableValue" dir="ltr">S$0</output>
+        <span id="effectiveSummary" class="sub-metric num"></span>
+      </div>
+      <div class="hero-foot">
+        <div class="foot-pair">
+          <span class="muted" data-text="chargeableLabel">Chargeable income</span>
+          <strong id="chargeableValue" class="num" dir="ltr">S$0</strong>
+        </div>
+        <div class="foot-pair foot-right">
+          <span class="muted" data-text="netLabel">After CPF &amp; tax</span>
+          <strong id="netIncomeValue" class="num accent-text" dir="ltr">S$0</strong>
+        </div>
+      </div>
+      <div class="insight-bar">
+        <span class="muted" data-text="insightLabel">Next $1,000 relief saves</span>
+        <strong id="insightValue" class="num accent-text" dir="ltr">S$0</strong>
+      </div>
+    </section>
+
+    <section class="card controls-card">
+      <div class="field">
+        <label for="incomeInput" class="label" data-text="incomeLabel">Annual Assessable Income (SGD)</label>
+        <div class="stepper">
+          <button id="incomeDown" type="button" aria-label="-5000">−5k</button>
+          <input id="incomeInput" type="number" inputmode="numeric" min="0" max="5000000" step="1000" value="96000">
+          <button id="incomeUp" type="button" aria-label="+5000">+5k</button>
+        </div>
+        <input id="incomeRange" type="range" min="0" max="350000" step="1000" value="96000" aria-label="Annual Assessable Income slider">
+        <div class="preset-row" role="group" aria-label="Income presets">
+          <button type="button" class="pill-sm" data-income-preset="45000">$45k</button>
+          <button type="button" class="pill-sm" data-income-preset="80000">$80k</button>
+          <button type="button" class="pill-sm" data-income-preset="120000">$120k</button>
+          <button type="button" class="pill-sm" data-income-preset="180000">$180k</button>
+          <button type="button" class="pill-sm" data-income-preset="250000">$250k</button>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="field">
+          <span class="label" data-text="residencyLabel">Residency &amp; CPF status</span>
+          <div class="seg-row" role="group">
+            <button type="button" class="seg-btn" data-residency="scpr" data-text="resScpr">Citizen / PR (Auto CPF)</button>
+            <button type="button" class="seg-btn" data-residency="foreigner" data-text="resForeigner">Foreigner (0% CPF, $35.7k SRS)</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="label" data-text="ageLabel">Age tier</span>
+          <div class="age-grid" role="group">
+            <button type="button" class="pill-sm" data-age="under55" data-text="ageUnder55">&lt; 55</button>
+            <button type="button" class="pill-sm" data-age="55to59" data-text="age55to59">55–59</button>
+            <button type="button" class="pill-sm" data-age="60to65" data-text="age60to65">60–65</button>
+            <button type="button" class="pill-sm" data-age="over65" data-text="ageOver65">&gt; 65</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="cap-box">
+        <div class="cap-head">
+          <span class="label" data-text="reliefCapTitle">Personal Relief Cap ($80,000 limit)</span>
+          <strong id="capUsedText" class="num" dir="ltr">S$0 / S$80,000</strong>
+        </div>
+        <div class="cap-track" aria-hidden="true">
+          <div id="capFill" class="cap-fill"></div>
+        </div>
+        <div class="cap-meta">
+          <small id="autoReliefText" class="muted num"></small>
+          <small id="capStatusText" class="muted num"></small>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="field">
+          <div class="label-row">
+            <label for="srsInput" id="srsLabel" class="label">SRS Contribution</label>
+            <button id="srsMaxBtn" type="button" class="chip-btn" data-text="srsMax">Max</button>
+          </div>
+          <div class="stepper">
+            <button id="srsDown" type="button" aria-label="-1000">−1k</button>
+            <input id="srsInput" type="number" inputmode="numeric" min="0" max="35700" step="500" value="0">
+            <button id="srsUp" type="button" aria-label="+1000">+1k</button>
+          </div>
+        </div>
+
+        <div class="field" id="topUpField">
+          <div class="label-row">
+            <label for="topUpInput" class="label" data-text="topUpLabel">CPF Cash Top-Up (RSTU)</label>
+            <div class="mini-chips">
+              <button id="topUpSelfBtn" type="button" class="chip-btn" data-text="topUpSelf">$8k Self</button>
+              <button id="topUpBothBtn" type="button" class="chip-btn" data-text="topUpBoth">$16k Max</button>
+            </div>
+          </div>
+          <div class="stepper">
+            <button id="topUpDown" type="button" aria-label="-1000">−1k</button>
+            <input id="topUpInput" type="number" inputmode="numeric" min="0" max="16000" step="500" value="0">
+            <button id="topUpUp" type="button" aria-label="+1000">+1k</button>
+          </div>
+        </div>
+      </div>
+
+      <p id="foreignerNote" class="note-banner" hidden data-text="topUpDisabledNote"></p>
+
+      <div class="field" id="nsmanField">
+        <span class="label" data-text="nsmanLabel">NSman (Self) Relief</span>
+        <div class="ns-grid" role="group">
+          <button type="button" class="pill-sm" data-nsman="none" data-text="nsNone">None</button>
+          <button type="button" class="pill-sm" data-nsman="inactive" data-text="nsInactive">Non-active $1.5k</button>
+          <button type="button" class="pill-sm" data-nsman="active" data-text="nsActive">Active $3k</button>
+          <button type="button" class="pill-sm" data-nsman="key" data-text="nsKey">Key Holder $5k</button>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="field">
+          <span class="label" data-text="parentLabel">Parent Relief (Dependants)</span>
+          <div class="inline-control">
+            <div class="stepper stepper-sm">
+              <button id="parentDown" type="button" aria-label="-1">−</button>
+              <output id="parentCountVal" dir="ltr">0</output>
+              <button id="parentUp" type="button" aria-label="+1">+</button>
+            </div>
+            <div class="seg-row seg-compact" role="group">
+              <button type="button" class="seg-btn" data-parent-living="stay" data-text="parentStay">Living ($9k)</button>
+              <button type="button" class="seg-btn" data-parent-living="apart" data-text="parentApart">Apart ($5.5k)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="label" data-text="childLabel">Qualifying Child (QCR $4k/child)</span>
+          <div class="inline-control">
+            <div class="stepper stepper-sm">
+              <button id="childDown" type="button" aria-label="-1">−</button>
+              <output id="childCountVal" dir="ltr">0</output>
+              <button id="childUp" type="button" aria-label="+1">+</button>
+            </div>
+            <div class="field-grow">
+              <select id="wmcrSelect" aria-label="WMCR">
+                <option value="none" data-text="wmcrNone">Off</option>
+                <option value="flat2024" data-text="wmcrFlat">2024+ ($8k/$10k/$12k)</option>
+                <option value="pctPre2024" data-text="wmcrPct">Pre-2024 (15%/20%/25%)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="otherReliefInput" class="label" data-text="otherReliefLabel">Other Reliefs (Spouse / Course / Life Ins.)</label>
+        <div class="stepper">
+          <button id="otherDown" type="button" aria-label="-500">−500</button>
+          <input id="otherReliefInput" type="number" inputmode="numeric" min="0" max="80000" step="500" value="0">
+          <button id="otherUp" type="button" aria-label="+500">+500</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card chart-card">
+      <div class="chart-head">
+        <h2 class="chart-title" data-text="chartTitle">IRAS Progressive Tax Brackets (0%–24%)</h2>
+        <span id="yaBadge" class="ya-pill" dir="ltr">YA 2026</span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="bracket-table">
+          <thead>
+            <tr>
+              <th data-text="colBracket">Chargeable Band</th>
+              <th class="num-col" data-text="colRate">Rate</th>
+              <th class="num-col" data-text="colTaxable">Taxable</th>
+              <th class="num-col" data-text="colTax">Tax</th>
+            </tr>
+          </thead>
+          <tbody id="bracketBody"></tbody>
+        </table>
+      </div>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy summary</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; IRAS Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <button id="share" type="button" class="share-top-btn">
+      <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+      <span data-text="share">Share</span>
+    </button>
+
+    <section class="help-section">
+      <h3 data-text="yaLabel">Assessment Year</h3>
+      <div class="rule-list" role="group">
+        <button type="button" class="rule-btn" data-ya="2026" data-text="ya2026">YA 2026 (2025 income)</button>
+        <button type="button" class="rule-btn" data-ya="2025" data-text="ya2025">YA 2025 (2024 income)</button>
+      </div>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Singapore (SG) IRAS Constants &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=sg-income-tax&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// (A)-class Singapore-specific app: UI supports English (en) + Simplified Chinese (zh-CN).
+// Unsupported primary browser languages fall back to English per webapp-kit/languages.md.
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "SG IRAS Income Tax",
+    "regionBadge": "SG Only",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help & IRAS Rules",
+    "close": "Close",
+    "heroLabel": "Estimated Income Tax",
+    "statusTaxFree": "0% Tax-Free",
+    "statusBracket": "Marginal {rate}%",
+    "statusCapHit": "$80k Cap Hit · {rate}%",
+    "effectiveSummary": "Effective rate {eff}% · Marginal {marg}%",
+    "chargeableLabel": "Chargeable income",
+    "netLabel": "After CPF & tax",
+    "yaLabel": "Assessment Year",
+    "ya2026": "YA 2026 (2025 income)",
+    "ya2025": "YA 2025 (2024 income)",
+    "incomeLabel": "Annual Assessable Income (SGD)",
+    "residencyLabel": "Residency & CPF status",
+    "resScpr": "Citizen / PR (Auto CPF)",
+    "resForeigner": "Foreigner (0% CPF, $35.7k SRS)",
+    "ageLabel": "Age tier",
+    "ageUnder55": "< 55",
+    "age55to59": "55–59",
+    "age60to65": "60–65",
+    "ageOver65": "> 65",
+    "reliefCapTitle": "Personal Relief Cap ($80,000 limit)",
+    "reliefCapUsed": "S${used} / S$80,000",
+    "reliefCapOverflow": "Capped at $80,000 (−S${over} excess ignored)",
+    "reliefCapRoom": "S${room} relief room remaining",
+    "autoReliefNote": "Auto: Earned Income S${earned} · Compulsory CPF S${cpf}",
+    "srsLabel": "SRS Contribution (Cap S${cap})",
+    "srsMax": "Max",
+    "topUpLabel": "CPF Cash Top-Up (RSTU, up to $16k)",
+    "topUpSelf": "$8k Self",
+    "topUpBoth": "$16k Max",
+    "topUpDisabledNote": "CPF Cash Top-Up & NSman apply to Citizens/PRs only.",
+    "nsmanLabel": "NSman (Self) Relief",
+    "nsNone": "None",
+    "nsInactive": "Non-active $1.5k",
+    "nsActive": "Active $3k",
+    "nsKey": "Key Holder $5k",
+    "parentLabel": "Parent Relief (Dependants)",
+    "parentStay": "Living together ($9k)",
+    "parentApart": "Not living ($5.5k)",
+    "childLabel": "Qualifying Child (QCR $4k/child)",
+    "wmcrLabel": "Working Mother's Child Relief (WMCR)",
+    "wmcrNone": "Off",
+    "wmcrFlat": "2024+ ($8k/$10k/$12k)",
+    "wmcrPct": "Pre-2024 (15%/20%/25%)",
+    "otherReliefLabel": "Other Reliefs (Spouse / Course / Life Ins.)",
+    "insightLabel": "Next $1,000 relief saves",
+    "insightCapHit": "S$0 (already at $80k relief cap)",
+    "insightTaxFree": "S$0 (already in 0% bracket)",
+    "insightAmount": "S${saved} tax",
+    "chartTitle": "IRAS Progressive Tax Brackets (0%–24%)",
+    "colBracket": "Chargeable Band",
+    "colRate": "Rate",
+    "colTaxable": "Taxable",
+    "colTax": "Tax",
+    "copySummary": "Copy summary",
+    "reset": "Reset",
+    "copied": "Tax summary copied.",
+    "copyFallback": "Copy failed. Please select and copy from screen.",
+    "resetDone": "Inputs reset.",
+    "undo": "Undo",
+    "disclaimerShort": "Local estimate only (IRAS YA 2025–2026 rules, $80k personal relief cap). Not official tax, CPF, or legal advice.",
+    "regionHeading": "Singapore (SG) IRAS Constants & Disclaimer",
+    "regionNotice": "Built for Singapore tax residents (SG). Uses IRAS progressive brackets (0% up to $20k, 2%–24% above $20k), CPF annual wage ceiling $102,000 (20% ≤55; YA 2026 18%/12.5%/7.5% vs YA 2025 17%/11.5%/7.5% for older tiers), Earned Income ($1k/$6k/$8k), SRS ($15,300 SC/PR, $35,700 Foreigner), CPF Cash Top-Up ($8k self + $8k family), NSman ($1.5k/$3k/$5k), Parent ($9k/$5.5k), QCR ($4k) + WMCR, and the strict $80,000 Personal Income Tax Relief Cap. Local estimate only — confirm filing on myTax Portal.",
+    "share": "Share",
+    "shareCopied": "Link copied.",
+    "shareFailed": "Unable to share or copy the link.",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsAria": "More apps by TaiOne (opens in a new tab)",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "summaryTemplate": "SG IRAS Income Tax ({ya} · {residency})\nAssessable Income: S${income} | Total Relief (capped): S${relief}\nChargeable Income: S${chargeable}\nEst. Tax Payable: S${tax} (Eff. {eff}% · Marg. {marg}%)\nAfter CPF & Tax: S${net}"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "appTitle": "新加坡 IRAS 个人所得税试算",
+    "regionBadge": "仅限新加坡 SG",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "说明与 IRAS 税制",
+    "close": "关闭",
+    "heroLabel": "预估应缴所得税",
+    "statusTaxFree": "0% 免税区间",
+    "statusBracket": "边际税率 {rate}%",
+    "statusCapHit": "已达 $80k 减免上限 · {rate}%",
+    "effectiveSummary": "实际税率 {eff}% · 边际税率 {marg}%",
+    "chargeableLabel": "应课税收入",
+    "netLabel": "扣 CPF 与税后实得",
+    "yaLabel": "课税年度 (YA)",
+    "ya2026": "YA 2026（2025 收入）",
+    "ya2025": "YA 2025（2024 收入）",
+    "incomeLabel": "年度总收入 Assessable Income (SGD)",
+    "residencyLabel": "身份与 CPF 状态",
+    "resScpr": "公民 / PR（自动计 CPF）",
+    "resForeigner": "外籍人士（0% CPF，SRS $35.7k）",
+    "ageLabel": "年龄段",
+    "ageUnder55": "55 岁以下",
+    "age55to59": "55–59 岁",
+    "age60to65": "60–65 岁",
+    "ageOver65": "65 岁以上",
+    "reliefCapTitle": "个人税务减免上限（$80,000 封顶）",
+    "reliefCapUsed": "S${used} / S$80,000",
+    "reliefCapOverflow": "已按 $80,000 封顶（超出 S${over} 不计入）",
+    "reliefCapRoom": "尚余 S${room} 减免额度",
+    "autoReliefNote": "自动计入：劳动收入减免 S${earned} · 法定 CPF S${cpf}",
+    "srsLabel": "SRS 退休辅助账户（上限 S${cap}）",
+    "srsMax": "封顶",
+    "topUpLabel": "CPF 现金填补 RSTU（最高 $16k）",
+    "topUpSelf": "本人 $8k",
+    "topUpBoth": "封顶 $16k",
+    "topUpDisabledNote": "CPF 现金填补与战备军人减免仅适用于新加坡公民／PR。",
+    "nsmanLabel": "战备军人减免 (NSman Self)",
+    "nsNone": "无",
+    "nsInactive": "未受训 $1.5k",
+    "nsActive": "已受训 $3k",
+    "nsKey": "关键职务 $5k",
+    "parentLabel": "父母减免 Parent Relief（受养人数）",
+    "parentStay": "同住（$9k/人）",
+    "parentApart": "不同住（$5.5k/人）",
+    "childLabel": "合格子女减免 QCR（$4k/人）",
+    "wmcrLabel": "在职母亲子女减免 (WMCR)",
+    "wmcrNone": "关闭",
+    "wmcrFlat": "2024起定额（$8k/$10k/$12k）",
+    "wmcrPct": "2024前比例（15%/20%/25%）",
+    "otherReliefLabel": "其他减免（配偶 / 课程 / 人寿保险等）",
+    "insightLabel": "每多凑 S$1,000 减免可省税",
+    "insightCapHit": "S$0（已触发 $80,000 减免封顶）",
+    "insightTaxFree": "S$0（已处于 0% 免税区间）",
+    "insightAmount": "省 S${saved}",
+    "chartTitle": "IRAS 累进税率阶梯明细（0%–24%）",
+    "colBracket": "应课税区间",
+    "colRate": "税率",
+    "colTaxable": "级距应税额",
+    "colTax": "税额",
+    "copySummary": "复制试算结果",
+    "reset": "重置",
+    "copied": "试算结果已复制。",
+    "copyFallback": "复制失败，请手动选中屏幕文字复制。",
+    "resetDone": "已重置全部输入。",
+    "undo": "撤销",
+    "disclaimerShort": "仅供本机试算参考（新加坡 IRAS YA 2025–2026 标准，$80k 减免上限），非正式税务、CPF 或法律意见。",
+    "regionHeading": "适用地区（SG）与官方税制说明",
+    "regionNotice": "专为新加坡税务居民设计（SG）。采用 IRAS 累进税率（首 $20,000 为 0%，其后 2%–24%）、CPF 年薪上限 $102,000（≤55岁 20%；YA 2026 年长阶梯 18%/12.5%/7.5%，YA 2025 为 17%/11.5%/7.5%）、Earned Income（$1k/$6k/$8k）、SRS（公民/PR $15,300，外籍人士 $35,700）、CPF 现金填补（本人 $8k + 家人 $8k）、NSman（$1.5k/$3k/$5k）、父母（$9k/$5.5k）、QCR（$4k）+ WMCR 与 $80,000 个人减免总额封顶。仅供本机试算参考，正式申报请以 IRAS myTax Portal 为准。",
+    "share": "分享",
+    "shareCopied": "已复制链接。",
+    "shareFailed": "无法分享或复制链接。",
+    "moreApps": "查看 TaiOne 的其他应用 ↗",
+    "moreAppsAria": "查看 TaiOne 的其他应用（在新标签页打开）",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "feedback": "反馈问题／建议／许愿",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "summaryTemplate": "新加坡 IRAS 个人所得税试算（{ya} · {residency}）\n年总收入：S${income} | 计入减免（封顶）：S${relief}\n应课税收入：S${chargeable}\n预估应缴税额：S${tax}（实际 {eff}% · 边际 {marg}%）\n扣 CPF 与税后实得：S${net}"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const cleaned = String(tag).toLowerCase().replaceAll('_', '-');
+  const [base, second, third] = cleaned.split('-');
+  if (base === 'zh') {
+    if (second === 'hans' || second === 'cn' || second === 'sg' || third === 'cn' || third === 'sg') {
+      return 'zh-CN';
+    }
+    return undefined;
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Singapore IRAS Resident Personal Income Tax calculation engine (YA 2025 & YA 2026).
+// Official progressive brackets (0% - 24%), CPF annual ceiling ($102,000),
+// Earned Income, SRS, CPF Cash Top-Up (RSTU), NSman, Parent, QCR/WMCR, and $80,000 Personal Relief Cap.
+
+const PERSONAL_RELIEF_CAP = 80000;
+const CPF_ANNUAL_WAGE_CEILING = 102000;
+const SRS_CAP_SCPR = 15300;
+const SRS_CAP_FOREIGNER = 35700;
+const CPF_TOPUP_MAX = 16000; // $8,000 self + $8,000 family
+const CHILD_RELIEF_CAP_PER_CHILD = 50000;
+
+// IRAS resident individual progressive tax brackets (YA 2024 onwards, incl. YA 2025 & YA 2026)
+const TAX_BRACKETS = Object.freeze([
+  { min: 0, max: 20000, rate: 0 },
+  { min: 20000, max: 30000, rate: 0.02 },
+  { min: 30000, max: 40000, rate: 0.035 },
+  { min: 40000, max: 80000, rate: 0.07 },
+  { min: 80000, max: 120000, rate: 0.115 },
+  { min: 120000, max: 160000, rate: 0.15 },
+  { min: 160000, max: 200000, rate: 0.18 },
+  { min: 200000, max: 240000, rate: 0.19 },
+  { min: 240000, max: 280000, rate: 0.195 },
+  { min: 280000, max: 320000, rate: 0.20 },
+  { min: 320000, max: 500000, rate: 0.22 },
+  { min: 500000, max: 1000000, rate: 0.23 },
+  { min: 1000000, max: Infinity, rate: 0.24 }
+]);
+
+const AGE_GROUPS = Object.freeze({
+  under55: { earnedIncome: 1000, cpfRate2025: 0.20, cpfRate2026: 0.20 },
+  '55to59': { earnedIncome: 6000, cpfRate2025: 0.17, cpfRate2026: 0.18 },
+  '60to65': { earnedIncome: 8000, cpfRate2025: 0.115, cpfRate2026: 0.125 },
+  over65: { earnedIncome: 8000, cpfRate2025: 0.075, cpfRate2026: 0.075 }
+});
+
+const NSMAN_RELIEFS = Object.freeze({
+  none: 0,
+  inactive: 1500,
+  active: 3000,
+  key: 5000
+});
+
+function clampNumber(val, min, max, fallback) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+function normalizeConfig(input = {}) {
+  const ya = input.ya === '2025' ? '2025' : '2026';
+  const residency = input.residency === 'foreigner' ? 'foreigner' : 'scpr';
+  const ageGroup = Object.hasOwn(AGE_GROUPS, input.ageGroup) ? input.ageGroup : 'under55';
+  const income = Math.round(clampNumber(input.income, 0, 5000000, 96000));
+  const srsCap = residency === 'foreigner' ? SRS_CAP_FOREIGNER : SRS_CAP_SCPR;
+  const srs = Math.round(clampNumber(input.srs, 0, srsCap, 0));
+  const cpfTopUp = residency === 'foreigner' ? 0 : Math.round(clampNumber(input.cpfTopUp, 0, CPF_TOPUP_MAX, 0));
+  const nsman = residency === 'foreigner'
+    ? 'none'
+    : (Object.hasOwn(NSMAN_RELIEFS, input.nsman) ? input.nsman : 'none');
+  const parentCount = Math.round(clampNumber(input.parentCount, 0, 4, 0));
+  const parentLiving = input.parentLiving === 'apart' ? 'apart' : 'stay';
+  const childCount = Math.round(clampNumber(input.childCount, 0, 5, 0));
+  const wmcrMode = ['none', 'flat2024', 'pctPre2024'].includes(input.wmcrMode) ? input.wmcrMode : 'none';
+  const otherRelief = Math.round(clampNumber(input.otherRelief, 0, PERSONAL_RELIEF_CAP, 0));
+
+  return {
+    ya,
+    residency,
+    ageGroup,
+    income,
+    srs,
+    cpfTopUp,
+    nsman,
+    parentCount,
+    parentLiving,
+    childCount,
+    wmcrMode,
+    otherRelief
+  };
+}
+
+function computeProgressiveTax(chargeableIncome) {
+  const ci = Math.max(0, Number(chargeableIncome) || 0);
+  let totalTax = 0;
+  let marginalRate = 0;
+  const breakdown = [];
+
+  for (const b of TAX_BRACKETS) {
+    if (ci <= b.min && b.min > 0) {
+      breakdown.push({ ...b, taxableInBracket: 0, taxInBracket: 0, active: false });
+      continue;
+    }
+    const taxableInBracket = Math.max(0, Math.min(ci, b.max) - b.min);
+    const taxInBracket = Math.round(taxableInBracket * b.rate * 100) / 100;
+    totalTax += taxInBracket;
+    if (ci > b.min) marginalRate = b.rate;
+    breakdown.push({
+      ...b,
+      taxableInBracket,
+      taxInBracket,
+      active: taxableInBracket > 0 || (b.min === 0 && ci >= 0)
+    });
+  }
+
+  totalTax = Math.round(totalTax * 100) / 100;
+  return { chargeableIncome: ci, totalTax, marginalRate, breakdown };
+}
+
+function computeChildRelief(childCount, wmcrMode, income) {
+  if (childCount <= 0) return 0;
+  const pctRates = [0.15, 0.20, 0.25];
+  const flatAmounts = [8000, 10000, 12000];
+  let total = 0;
+  for (let i = 0; i < childCount; i++) {
+    const qcr = 4000;
+    let wmcr = 0;
+    if (wmcrMode === 'flat2024') {
+      wmcr = flatAmounts[Math.min(i, flatAmounts.length - 1)];
+    } else if (wmcrMode === 'pctPre2024') {
+      wmcr = Math.round(income * pctRates[Math.min(i, pctRates.length - 1)]);
+    }
+    total += Math.min(CHILD_RELIEF_CAP_PER_CHILD, qcr + wmcr);
+  }
+  return total;
+}
+
+function evaluateTax(input = {}) {
+  const cfg = normalizeConfig(input);
+  const ageSpec = AGE_GROUPS[cfg.ageGroup];
+
+  // 1. Earned Income Relief (capped at actual income)
+  const earnedIncomeRelief = Math.min(cfg.income, ageSpec.earnedIncome);
+
+  // 2. Compulsory Employee CPF Relief (SC/PR only; capped at $102,000 annual wage ceiling)
+  const cpfRate = cfg.residency === 'foreigner'
+    ? 0
+    : (cfg.ya === '2025' ? ageSpec.cpfRate2025 : ageSpec.cpfRate2026);
+  const cpfWageSubject = Math.min(cfg.income, CPF_ANNUAL_WAGE_CEILING);
+  const cpfRelief = Math.round(cpfWageSubject * cpfRate);
+
+  // 3. Voluntary & family reliefs
+  const srsRelief = cfg.srs;
+  const cpfTopUpRelief = cfg.cpfTopUp;
+  const nsmanRelief = NSMAN_RELIEFS[cfg.nsman];
+  const parentUnit = cfg.parentLiving === 'stay' ? 9000 : 5500;
+  const parentRelief = cfg.parentCount * parentUnit;
+  const childRelief = computeChildRelief(cfg.childCount, cfg.wmcrMode, cfg.income);
+  const otherRelief = cfg.otherRelief;
+
+  const rawTotalRelief =
+    earnedIncomeRelief +
+    cpfRelief +
+    srsRelief +
+    cpfTopUpRelief +
+    nsmanRelief +
+    parentRelief +
+    childRelief +
+    otherRelief;
+
+  const allowedRelief = Math.min(PERSONAL_RELIEF_CAP, rawTotalRelief);
+  const reliefCapOverflow = Math.max(0, rawTotalRelief - PERSONAL_RELIEF_CAP);
+  const reliefCapRemaining = Math.max(0, PERSONAL_RELIEF_CAP - rawTotalRelief);
+  const capHit = rawTotalRelief > PERSONAL_RELIEF_CAP;
+
+  const chargeableIncome = Math.max(0, cfg.income - allowedRelief);
+  const taxResult = computeProgressiveTax(chargeableIncome);
+  const taxPayable = taxResult.totalTax;
+  const effectiveRate = cfg.income > 0 ? (taxPayable / cfg.income) * 100 : 0;
+
+  // Net take-home after compulsory employee CPF and income tax (excludes voluntary SRS/top-ups)
+  const netAfterTaxAndCpf = Math.max(0, cfg.income - cpfRelief - taxPayable);
+
+  // Marginal tax saved per $1,000 additional relief (respecting $80k relief cap)
+  let savingsPer1kRelief = 0;
+  if (reliefCapRemaining > 0 && chargeableIncome > 20000) {
+    const extraRelief = Math.min(1000, reliefCapRemaining);
+    const nextCi = Math.max(0, chargeableIncome - extraRelief);
+    const nextTax = computeProgressiveTax(nextCi).totalTax;
+    savingsPer1kRelief = Math.round((taxPayable - nextTax) * 100) / 100;
+  }
+
+  return {
+    config: cfg,
+    srsCap: cfg.residency === 'foreigner' ? SRS_CAP_FOREIGNER : SRS_CAP_SCPR,
+    cpfRate,
+    reliefs: {
+      earnedIncome: earnedIncomeRelief,
+      cpf: cpfRelief,
+      srs: srsRelief,
+      cpfTopUp: cpfTopUpRelief,
+      nsman: nsmanRelief,
+      parent: parentRelief,
+      child: childRelief,
+      other: otherRelief,
+      rawTotal: rawTotalRelief,
+      allowed: allowedRelief,
+      overflow: reliefCapOverflow,
+      remainingCap: reliefCapRemaining,
+      capHit
+    },
+    chargeableIncome,
+    taxPayable,
+    effectiveRate,
+    marginalRate: taxResult.marginalRate,
+    breakdown: taxResult.breakdown,
+    netAfterTaxAndCpf,
+    savingsPer1kRelief
+  };
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    PERSONAL_RELIEF_CAP,
+    CPF_ANNUAL_WAGE_CEILING,
+    SRS_CAP_SCPR,
+    SRS_CAP_FOREIGNER,
+    CPF_TOPUP_MAX,
+    TAX_BRACKETS,
+    AGE_GROUPS,
+    NSMAN_RELIEFS,
+    normalizeConfig,
+    computeProgressiveTax,
+    evaluateTax
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const storageKey = 'sg-income-tax.language';
+const stateKey = 'sg-income-tax.state.v1';
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const undoBtn = el('undoBtn');
+
+const DEFAULT_STATE = Object.freeze({
+  schemaVersion: 1,
+  ya: '2026',
+  residency: 'scpr',
+  ageGroup: 'under55',
+  income: 96000,
+  srs: 0,
+  cpfTopUp: 0,
+  nsman: 'none',
+  parentCount: 0,
+  parentLiving: 'stay',
+  childCount: 0,
+  wmcrMode: 'none',
+  otherRelief: 0
+});
+
+let state = loadState();
+let lastUndoSnapshot = null;
+let toastTimer = 0;
+
+function showToast(message, options = {}) {
+  if (!toast || !toastText) return;
+  const durationMs = options.durationMs ?? 1800;
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  if (options.canUndo && undoBtn) {
+    undoBtn.hidden = false;
+    toast.classList.add('has-action');
+  } else if (undoBtn) {
+    undoBtn.hidden = true;
+    toast.classList.remove('has-action');
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show', 'has-action');
+    if (undoBtn) undoBtn.hidden = true;
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(stateKey);
+    if (!raw) return normalizeConfig(DEFAULT_STATE);
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
+    return normalizeConfig(parsed);
+  } catch {
+    return normalizeConfig(DEFAULT_STATE);
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+  } catch {
+    // Ignore storage quota or private mode restrictions cleanly.
+  }
+}
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function formatSGD(amount) {
+  const n = Math.round(amount * 100) / 100;
+  const hasCents = Math.abs(n - Math.round(n)) > 0.001;
+  return 'S$' + n.toLocaleString('en-US', {
+    minimumFractionDigits: hasCents ? 2 : 0,
+    maximumFractionDigits: hasCents ? 2 : 0
+  });
+}
+
+function formatInt(amount) {
+  return Math.round(amount).toLocaleString('en-US');
+}
+
+function formatBandLabel(b) {
+  if (b.min === 0) return 'S$0 – S$20,000';
+  if (b.max === Infinity) return '> S$1,000,000';
+  return 'S$' + (b.min + 1).toLocaleString('en-US') + ' – S$' + b.max.toLocaleString('en-US');
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = 'ltr';
+  document.title = t.appTitle;
+  el('appTitle').textContent = t.appTitle;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) {
+    const node = el(id);
+    if (node) node.setAttribute('aria-label', t[id]);
+  }
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (Object.hasOwn(t, key)) node.textContent = t[key];
+  }
+  const moreApps = el('moreApps');
+  if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'sg-income-tax', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  render();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem(storageKey, choice);
+    else localStorage.removeItem(storageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => dialog.showModal();
+
+const shareBtn = el('share');
+if (shareBtn) {
+  shareBtn.onclick = async () => {
+    const t = messages[currentLang()];
+    const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+    const title = document.title;
+    const summary = url ? `${title} — ${url}` : title;
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share(url ? { title, text: title, url } : { title, text: title });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(summary);
+        showToast(t.shareCopied);
+        return;
+      } catch {}
+    }
+    try {
+      const area = document.createElement('textarea');
+      area.value = summary;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.append(area);
+      area.select();
+      const ok = document.execCommand('copy');
+      area.remove();
+      showToast(ok ? t.shareCopied : t.shareFailed);
+    } catch {
+      showToast(t.shareFailed);
+    }
+  };
+}
+
+function renderBracketTable(breakdown) {
+  const tbody = el('bracketBody');
+  if (!tbody) return;
+  const rows = [];
+  for (const b of breakdown) {
+    const tr = document.createElement('tr');
+    const isZero = b.taxableInBracket <= 0 && b.min > 0;
+    tr.className = isZero ? 'is-empty' : 'is-active';
+
+    const tdBand = document.createElement('td');
+    tdBand.textContent = formatBandLabel(b);
+
+    const tdRate = document.createElement('td');
+    tdRate.className = 'num-col';
+    tdRate.textContent = (b.rate * 100).toFixed(b.rate * 100 % 1 === 0 ? 0 : 1) + '%';
+
+    const tdTaxable = document.createElement('td');
+    tdTaxable.className = 'num-col';
+    tdTaxable.textContent = formatSGD(b.taxableInBracket);
+
+    const tdTax = document.createElement('td');
+    tdTax.className = 'num-col';
+    tdTax.textContent = formatSGD(b.taxInBracket);
+
+    tr.append(tdBand, tdRate, tdTaxable, tdTax);
+    rows.push(tr);
+  }
+  tbody.replaceChildren(...rows);
+}
+
+function render() {
+  const code = currentLang();
+  const t = messages[code];
+  const res = evaluateTax(state);
+  state = res.config;
+
+  // Hero card
+  el('taxPayableValue').textContent = formatSGD(res.taxPayable);
+  const effStr = res.effectiveRate.toFixed(2);
+  const margStr = (res.marginalRate * 100).toFixed(res.marginalRate * 100 % 1 === 0 ? 0 : 1);
+  el('effectiveSummary').textContent = t.effectiveSummary
+    .replace('{eff}', effStr)
+    .replace('{marg}', margStr);
+
+  const pill = el('statusPill');
+  if (res.reliefs.capHit) {
+    pill.dataset.status = 'capped';
+    pill.textContent = t.statusCapHit.replace('{rate}', margStr);
+  } else if (res.taxPayable <= 0) {
+    pill.dataset.status = 'safe';
+    pill.textContent = t.statusTaxFree;
+  } else {
+    pill.dataset.status = 'taxed';
+    pill.textContent = t.statusBracket.replace('{rate}', margStr);
+  }
+
+  el('chargeableValue').textContent = formatSGD(res.chargeableIncome);
+  el('netIncomeValue').textContent = formatSGD(res.netAfterTaxAndCpf);
+
+  const insightEl = el('insightValue');
+  if (res.reliefs.capHit || res.reliefs.remainingCap === 0) {
+    insightEl.textContent = t.insightCapHit;
+  } else if (res.chargeableIncome <= 20000) {
+    insightEl.textContent = t.insightTaxFree;
+  } else {
+    insightEl.textContent = t.insightAmount.replace('{saved}', res.savingsPer1kRelief.toLocaleString('en-US', {
+      minimumFractionDigits: res.savingsPer1kRelief % 1 === 0 ? 0 : 2,
+      maximumFractionDigits: 2
+    }));
+  }
+
+  // Cap bar
+  el('capUsedText').textContent = t.reliefCapUsed.replace('{used}', formatInt(res.reliefs.allowed));
+  const pct = Math.min(100, (res.reliefs.allowed / PERSONAL_RELIEF_CAP) * 100);
+  const fill = el('capFill');
+  fill.style.width = pct.toFixed(1) + '%';
+  fill.dataset.capped = String(res.reliefs.capHit);
+
+  el('autoReliefText').textContent = t.autoReliefNote
+    .replace('{earned}', formatInt(res.reliefs.earnedIncome))
+    .replace('{cpf}', formatInt(res.reliefs.cpf));
+  el('capStatusText').textContent = res.reliefs.capHit
+    ? t.reliefCapOverflow.replace('{over}', formatInt(res.reliefs.overflow))
+    : t.reliefCapRoom.replace('{room}', formatInt(res.reliefs.remainingCap));
+
+  // Inputs sync
+  const incIn = el('incomeInput');
+  if (document.activeElement !== incIn) incIn.value = String(state.income);
+  el('incomeRange').value = String(Math.min(350000, state.income));
+
+  const srsIn = el('srsInput');
+  srsIn.max = String(res.srsCap);
+  if (document.activeElement !== srsIn) srsIn.value = String(state.srs);
+  el('srsLabel').textContent = t.srsLabel.replace('{cap}', formatInt(res.srsCap));
+
+  const isForeigner = state.residency === 'foreigner';
+  el('foreignerNote').hidden = !isForeigner;
+  const topUpIn = el('topUpInput');
+  if (document.activeElement !== topUpIn) topUpIn.value = String(state.cpfTopUp);
+  for (const id of ['topUpInput', 'topUpDown', 'topUpUp', 'topUpSelfBtn', 'topUpBothBtn']) {
+    const node = el(id);
+    if (node) node.disabled = isForeigner;
+  }
+  for (const btn of document.querySelectorAll('[data-nsman]')) {
+    btn.disabled = isForeigner;
+  }
+
+  el('parentCountVal').textContent = String(state.parentCount);
+  el('childCountVal').textContent = String(state.childCount);
+  el('wmcrSelect').value = state.wmcrMode;
+  el('wmcrSelect').disabled = state.childCount === 0;
+
+  const otherIn = el('otherReliefInput');
+  if (document.activeElement !== otherIn) otherIn.value = String(state.otherRelief);
+
+  el('yaBadge').textContent = 'YA ' + state.ya;
+
+  // Active button states
+  for (const btn of document.querySelectorAll('[data-income-preset]')) {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.incomePreset) === state.income));
+  }
+  for (const btn of document.querySelectorAll('[data-residency]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.residency === state.residency));
+  }
+  for (const btn of document.querySelectorAll('[data-age]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.age === state.ageGroup));
+  }
+  for (const btn of document.querySelectorAll('[data-nsman]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.nsman === state.nsman));
+  }
+  for (const btn of document.querySelectorAll('[data-parent-living]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.parentLiving === state.parentLiving));
+  }
+  for (const btn of document.querySelectorAll('[data-ya]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.ya === state.ya));
+  }
+
+  renderBracketTable(res.breakdown);
+}
+
+function setState(patch) {
+  state = normalizeConfig({ ...state, ...patch });
+  saveState();
+  render();
+}
+
+// Event wiring
+el('incomeDown').onclick = () => setState({ income: Math.max(0, state.income - 5000) });
+el('incomeUp').onclick = () => setState({ income: Math.min(5000000, state.income + 5000) });
+el('incomeInput').oninput = () => {
+  const v = Number(el('incomeInput').value);
+  if (Number.isFinite(v) && v >= 0) setState({ income: v });
+};
+el('incomeInput').onblur = () => { el('incomeInput').value = String(state.income); };
+el('incomeRange').oninput = () => setState({ income: Number(el('incomeRange').value) });
+
+for (const btn of document.querySelectorAll('[data-income-preset]')) {
+  btn.onclick = () => setState({ income: Number(btn.dataset.incomePreset) });
+}
+for (const btn of document.querySelectorAll('[data-residency]')) {
+  btn.onclick = () => setState({ residency: btn.dataset.residency });
+}
+for (const btn of document.querySelectorAll('[data-age]')) {
+  btn.onclick = () => setState({ ageGroup: btn.dataset.age });
+}
+for (const btn of document.querySelectorAll('[data-nsman]')) {
+  btn.onclick = () => setState({ nsman: btn.dataset.nsman });
+}
+for (const btn of document.querySelectorAll('[data-parent-living]')) {
+  btn.onclick = () => setState({ parentLiving: btn.dataset.parentLiving });
+}
+for (const btn of document.querySelectorAll('[data-ya]')) {
+  btn.onclick = () => setState({ ya: btn.dataset.ya });
+}
+
+el('srsDown').onclick = () => setState({ srs: Math.max(0, state.srs - 1000) });
+el('srsUp').onclick = () => setState({ srs: state.srs + 1000 });
+el('srsMaxBtn').onclick = () => setState({ srs: state.residency === 'foreigner' ? SRS_CAP_FOREIGNER : SRS_CAP_SCPR });
+el('srsInput').oninput = () => {
+  const v = Number(el('srsInput').value);
+  if (Number.isFinite(v) && v >= 0) setState({ srs: v });
+};
+el('srsInput').onblur = () => { el('srsInput').value = String(state.srs); };
+
+el('topUpDown').onclick = () => setState({ cpfTopUp: Math.max(0, state.cpfTopUp - 1000) });
+el('topUpUp').onclick = () => setState({ cpfTopUp: state.cpfTopUp + 1000 });
+el('topUpSelfBtn').onclick = () => setState({ cpfTopUp: 8000 });
+el('topUpBothBtn').onclick = () => setState({ cpfTopUp: 16000 });
+el('topUpInput').oninput = () => {
+  const v = Number(el('topUpInput').value);
+  if (Number.isFinite(v) && v >= 0) setState({ cpfTopUp: v });
+};
+el('topUpInput').onblur = () => { el('topUpInput').value = String(state.cpfTopUp); };
+
+el('parentDown').onclick = () => setState({ parentCount: Math.max(0, state.parentCount - 1) });
+el('parentUp').onclick = () => setState({ parentCount: Math.min(4, state.parentCount + 1) });
+
+el('childDown').onclick = () => setState({ childCount: Math.max(0, state.childCount - 1) });
+el('childUp').onclick = () => setState({ childCount: Math.min(5, state.childCount + 1) });
+el('wmcrSelect').onchange = () => setState({ wmcrMode: el('wmcrSelect').value });
+
+el('otherDown').onclick = () => setState({ otherRelief: Math.max(0, state.otherRelief - 500) });
+el('otherUp').onclick = () => setState({ otherRelief: state.otherRelief + 500 });
+el('otherReliefInput').oninput = () => {
+  const v = Number(el('otherReliefInput').value);
+  if (Number.isFinite(v) && v >= 0) setState({ otherRelief: v });
+};
+el('otherReliefInput').onblur = () => { el('otherReliefInput').value = String(state.otherRelief); };
+
+el('copySummary').onclick = async () => {
+  const t = messages[currentLang()];
+  const res = evaluateTax(state);
+  const text = t.summaryTemplate
+    .replace('{ya}', 'YA ' + state.ya)
+    .replace('{residency}', state.residency === 'foreigner' ? t.resForeigner : t.resScpr)
+    .replace('{income}', formatInt(state.income))
+    .replace('{relief}', formatInt(res.reliefs.allowed))
+    .replace('{chargeable}', formatInt(res.chargeableIncome))
+    .replace('{tax}', res.taxPayable.toLocaleString('en-US', { minimumFractionDigits: res.taxPayable % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 }))
+    .replace('{eff}', res.effectiveRate.toFixed(2))
+    .replace('{marg}', (res.marginalRate * 100).toFixed(res.marginalRate * 100 % 1 === 0 ? 0 : 1))
+    .replace('{net}', formatInt(res.netAfterTaxAndCpf));
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      showToast(t.copied);
+    } else {
+      showToast(t.copyFallback);
+    }
+  } catch {
+    showToast(t.copyFallback);
+  }
+};
+
+el('resetBtn').onclick = () => {
+  lastUndoSnapshot = { ...state };
+  state = normalizeConfig(DEFAULT_STATE);
+  saveState();
+  render();
+  showToast(messages[currentLang()].resetDone, { durationMs: 4200, canUndo: true });
+};
+
+undoBtn.onclick = () => {
+  if (!lastUndoSnapshot) return;
+  state = normalizeConfig(lastUndoSnapshot);
+  lastUndoSnapshot = null;
+  saveState();
+  render();
+  clearTimeout(toastTimer);
+  toast.classList.remove('show', 'has-action');
+  undoBtn.hidden = true;
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+};
+
+document.addEventListener('keydown', event => {
+  if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!dialog.open) {
+      event.preventDefault();
+      dialog.showModal();
+    }
+  }
+});
+
+window.addEventListener('error', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+window.addEventListener('unhandledrejection', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+
+translate();
+</script>
+</body>
+</html>

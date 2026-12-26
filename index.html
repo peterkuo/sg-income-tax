@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="SG IRAS Income Tax Calc — Singapore resident progressive tax calculator (0%–24%) with Earned Income, CPF, SRS, CPF Cash Top-Up, NSman, Parent/Child reliefs, and $80k cap.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="SG IRAS Income Tax Calc">
+  <meta property="og:description" content="Calculate Singapore IRAS resident personal income tax (YA 2025–2026) offline with $80k personal relief cap tracking.">
+  <title>SG IRAS Income Tax Calc</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">SG IRAS Income Tax</strong>
+          <span class="region-badge" data-text="regionBadge">SG Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span class="label" data-text="heroLabel">Estimated Income Tax</span>
+        <span id="statusPill" class="status-pill" data-status="safe">0% Tax-Free</span>
+      </div>
+      <div class="hero-metric">
+        <output id="taxPayableValue" dir="ltr">S$0</output>
+        <span id="effectiveSummary" class="sub-metric num"></span>
+      </div>
+      <div class="hero-foot">
+        <div class="foot-pair">
+          <span class="muted" data-text="chargeableLabel">Chargeable income</span>
+          <strong id="chargeableValue" class="num" dir="ltr">S$0</strong>
+        </div>
+        <div class="foot-pair foot-right">
+          <span class="muted" data-text="netLabel">After CPF &amp; tax</span>
+          <strong id="netIncomeValue" class="num accent-text" dir="ltr">S$0</strong>
+        </div>
+      </div>
+      <div class="insight-bar">
+        <span class="muted" data-text="insightLabel">Next $1,000 relief saves</span>
+        <strong id="insightValue" class="num accent-text" dir="ltr">S$0</strong>
+      </div>
+    </section>
+
+    <section class="card controls-card">
+      <div class="field">
+        <label for="incomeInput" class="label" data-text="incomeLabel">Annual Assessable Income (SGD)</label>
+        <div class="stepper">
+          <button id="incomeDown" type="button" aria-label="-5000">−5k</button>
+          <input id="incomeInput" type="number" inputmode="numeric" min="0" max="5000000" step="1000" value="96000">
+          <button id="incomeUp" type="button" aria-label="+5000">+5k</button>
+        </div>
+        <input id="incomeRange" type="range" min="0" max="350000" step="1000" value="96000" aria-label="Annual Assessable Income slider">
+        <div class="preset-row" role="group" aria-label="Income presets">
+          <button type="button" class="pill-sm" data-income-preset="45000">$45k</button>
+          <button type="button" class="pill-sm" data-income-preset="80000">$80k</button>
+          <button type="button" class="pill-sm" data-income-preset="120000">$120k</button>
+          <button type="button" class="pill-sm" data-income-preset="180000">$180k</button>
+          <button type="button" class="pill-sm" data-income-preset="250000">$250k</button>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="field">
+          <span class="label" data-text="residencyLabel">Residency &amp; CPF status</span>
+          <div class="seg-row" role="group">
+            <button type="button" class="seg-btn" data-residency="scpr" data-text="resScpr">Citizen / PR (Auto CPF)</button>
+            <button type="button" class="seg-btn" data-residency="foreigner" data-text="resForeigner">Foreigner (0% CPF, $35.7k SRS)</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="label" data-text="ageLabel">Age tier</span>
+          <div class="age-grid" role="group">
+            <button type="button" class="pill-sm" data-age="under55" data-text="ageUnder55">&lt; 55</button>
+            <button type="button" class="pill-sm" data-age="55to59" data-text="age55to59">55–59</button>
+            <button type="button" class="pill-sm" data-age="60to65" data-text="age60to65">60–65</button>
+            <button type="button" class="pill-sm" data-age="over65" data-text="ageOver65">&gt; 65</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="cap-box">
+        <div class="cap-head">
+          <span class="label" data-text="reliefCapTitle">Personal Relief Cap ($80,000 limit)</span>
+          <strong id="capUsedText" class="num" dir="ltr">S$0 / S$80,000</strong>
+        </div>
+        <div class="cap-track" aria-hidden="true">
+          <div id="capFill" class="cap-fill"></div>
+        </div>
+        <div class="cap-meta">
+          <small id="autoReliefText" class="muted num"></small>
+          <small id="capStatusText" class="muted num"></small>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="field">
+          <div class="label-row">
+            <label for="srsInput" id="srsLabel" class="label">SRS Contribution</label>
+            <button id="srsMaxBtn" type="button" class="chip-btn" data-text="srsMax">Max</button>
+          </div>
+          <div class="stepper">
+            <button id="srsDown" type="button" aria-label="-1000">−1k</button>
+            <input id="srsInput" type="number" inputmode="numeric" min="0" max="35700" step="500" value="0">
+            <button id="srsUp" type="button" aria-label="+1000">+1k</button>
+          </div>
+        </div>
+
+        <div class="field" id="topUpField">
+          <div class="label-row">
+            <label for="topUpInput" class="label" data-text="topUpLabel">CPF Cash Top-Up (RSTU)</label>
+            <div class="mini-chips">
+              <button id="topUpSelfBtn" type="button" class="chip-btn" data-text="topUpSelf">$8k Self</button>
+              <button id="topUpBothBtn" type="button" class="chip-btn" data-text="topUpBoth">$16k Max</button>
+            </div>
+          </div>
+          <div class="stepper">
+            <button id="topUpDown" type="button" aria-label="-1000">−1k</button>
+            <input id="topUpInput" type="number" inputmode="numeric" min="0" max="16000" step="500" value="0">
+            <button id="topUpUp" type="button" aria-label="+1000">+1k</button>
+          </div>
+        </div>
+      </div>
+
+      <p id="foreignerNote" class="note-banner" hidden data-text="topUpDisabledNote"></p>
+
+      <div class="field" id="nsmanField">
+        <span class="label" data-text="nsmanLabel">NSman (Self) Relief</span>
+        <div class="ns-grid" role="group">
+          <button type="button" class="pill-sm" data-nsman="none" data-text="nsNone">None</button>
+          <button type="button" class="pill-sm" data-nsman="inactive" data-text="nsInactive">Non-active $1.5k</button>
+          <button type="button" class="pill-sm" data-nsman="active" data-text="nsActive">Active $3k</button>
+          <button type="button" class="pill-sm" data-nsman="key" data-text="nsKey">Key Holder $5k</button>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="field">
+          <span class="label" data-text="parentLabel">Parent Relief (Dependants)</span>
+          <div class="inline-control">
+            <div class="stepper stepper-sm">
+              <button id="parentDown" type="button" aria-label="-1">−</button>
+              <output id="parentCountVal" dir="ltr">0</output>
+              <button id="parentUp" type="button" aria-label="+1">+</button>
+            </div>
+            <div class="seg-row seg-compact" role="group">
+              <button type="button" class="seg-btn" data-parent-living="stay" data-text="parentStay">Living ($9k)</button>
+              <button type="button" class="seg-btn" data-parent-living="apart" data-text="parentApart">Apart ($5.5k)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="label" data-text="childLabel">Qualifying Child (QCR $4k/child)</span>
+          <div class="inline-control">
+            <div class="stepper stepper-sm">
+              <button id="childDown" type="button" aria-label="-1">−</button>
+              <output id="childCountVal" dir="ltr">0</output>
+              <button id="childUp" type="button" aria-label="+1">+</button>
+            </div>
+            <div class="field-grow">
+              <select id="wmcrSelect" aria-label="WMCR">
+                <option value="none" data-text="wmcrNone">Off</option>
+                <option value="flat2024" data-text="wmcrFlat">2024+ ($8k/$10k/$12k)</option>
+                <option value="pctPre2024" data-text="wmcrPct">Pre-2024 (15%/20%/25%)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="otherReliefInput" class="label" data-text="otherReliefLabel">Other Reliefs (Spouse / Course / Life Ins.)</label>
+        <div class="stepper">
+          <button id="otherDown" type="button" aria-label="-500">−500</button>
+          <input id="otherReliefInput" type="number" inputmode="numeric" min="0" max="80000" step="500" value="0">
+          <button id="otherUp" type="button" aria-label="+500">+500</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card chart-card">
+      <div class="chart-head">
+        <h2 class="chart-title" data-text="chartTitle">IRAS Progressive Tax Brackets (0%–24%)</h2>
+        <span id="yaBadge" class="ya-pill" dir="ltr">YA 2026</span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="bracket-table">
+          <thead>
+            <tr>
+              <th data-text="colBracket">Chargeable Band</th>
+              <th class="num-col" data-text="colRate">Rate</th>
+              <th class="num-col" data-text="colTaxable">Taxable</th>
+              <th class="num-col" data-text="colTax">Tax</th>
+            </tr>
+          </thead>
+          <tbody id="bracketBody"></tbody>
+        </table>
+      </div>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy summary</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; IRAS Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <button id="share" type="button" class="share-top-btn">
+      <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+      <span data-text="share">Share</span>
+    </button>
+
+    <section class="help-section">
+      <h3 data-text="yaLabel">Assessment Year</h3>
+      <div class="rule-list" role="group">
+        <button type="button" class="rule-btn" data-ya="2026" data-text="ya2026">YA 2026 (2025 income)</button>
+        <button type="button" class="rule-btn" data-ya="2025" data-text="ya2025">YA 2025 (2024 income)</button>
+      </div>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Singapore (SG) IRAS Constants &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="sg-income-tax.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=sg-income-tax&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+</body>
+</html>
