@@ -1,8 +1,9 @@
 'use strict';
 
 const el = id => document.getElementById(id);
-const storageKey = 'sg-income-tax.language';
-const stateKey = 'sg-income-tax.state.v1';
+const storageKey = STORAGE_KEYS.lang;
+const legacyStateKey = STORAGE_KEYS.stateV1;
+const stateKey = STORAGE_KEYS.stateV2;
 const language = el('language');
 const dialog = document.querySelector('dialog');
 const toast = el('toast');
@@ -10,7 +11,7 @@ const toastText = el('toastText');
 const undoBtn = el('undoBtn');
 
 const DEFAULT_STATE = Object.freeze({
-  schemaVersion: 1,
+  schemaVersion: 2,
   ya: '2026',
   residency: 'scpr',
   ageGroup: 'under55',
@@ -25,6 +26,8 @@ const DEFAULT_STATE = Object.freeze({
   otherRelief: 0
 });
 
+let legacyParentClampedFrom = null;
+let preserveLegacyV1 = false;
 let state = loadState();
 let lastUndoSnapshot = null;
 let toastTimer = 0;
@@ -57,11 +60,41 @@ function showToast(message, options = {}) {
 
 function loadState() {
   try {
-    const raw = localStorage.getItem(stateKey);
-    if (!raw) return normalizeConfig(DEFAULT_STATE);
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
-    return normalizeConfig(parsed);
+    const rawV2 = localStorage.getItem(stateKey);
+    if (rawV2 !== null) {
+      const parsedV2 = JSON.parse(rawV2);
+      if (isValidStateV2(parsedV2)) {
+        if (parsedV2.legacyParentCountClamped) preserveLegacyV1 = true;
+        return normalizeConfig(parsedV2.values);
+      }
+      // Corrupt or future-schema v2 preserved untouched per non-destructive migration rule.
+      preserveLegacyV1 = true;
+      return normalizeConfig(DEFAULT_STATE);
+    }
+    const rawV1 = localStorage.getItem(legacyStateKey);
+    if (rawV1 === null) return normalizeConfig(DEFAULT_STATE);
+    const parsedV1 = JSON.parse(rawV1);
+    if (!parsedV1 || typeof parsedV1 !== 'object') return normalizeConfig(DEFAULT_STATE);
+    const candidateV2 = migrateStateV1ToV2(parsedV1);
+    if (isValidStateV2(candidateV2)) {
+      if (candidateV2.legacyParentCountClamped) {
+        legacyParentClampedFrom = candidateV2.legacyParentCountClamped;
+        preserveLegacyV1 = true;
+      }
+      try {
+        if (localStorage.getItem(stateKey) === null) {
+          const serialized = JSON.stringify(candidateV2);
+          localStorage.setItem(stateKey, serialized);
+          if (localStorage.getItem(stateKey) !== serialized) {
+            return normalizeConfig(DEFAULT_STATE);
+          }
+        }
+      } catch {
+        // Ignore storage quota or private mode restrictions cleanly.
+      }
+      return normalizeConfig(candidateV2.values);
+    }
+    return normalizeConfig(DEFAULT_STATE);
   } catch {
     return normalizeConfig(DEFAULT_STATE);
   }
@@ -69,7 +102,19 @@ function loadState() {
 
 function saveState() {
   try {
-    localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+    const v2 = {
+      schemaVersion: 2,
+      revision: 1,
+      values: toEngineInput(state)
+    };
+    localStorage.setItem(stateKey, JSON.stringify(v2));
+    // Maintain lossless v1 mirror so rolling back to legacy release keeps latest edits.
+    if (!preserveLegacyV1) {
+      const proj = projectStateV2ToV1(v2);
+      if (proj.lossless && proj.v1State) {
+        localStorage.setItem(legacyStateKey, JSON.stringify(proj.v1State));
+      }
+    }
   } catch {
     // Ignore storage quota or private mode restrictions cleanly.
   }
@@ -144,9 +189,23 @@ language.onchange = () => {
     history.replaceState(null, '', url);
   }
   translate();
+if (legacyParentClampedFrom !== null) {
+  showToast(
+    messages[currentLang()].parentClampedNotice.replace('{prev}', String(legacyParentClampedFrom)),
+    { durationMs: 4200 }
+  );
+  legacyParentClampedFrom = null;
+}
 };
 
-window.addEventListener('languagechange', () => { if (!choice) translate(); });
+window.addEventListener('languagechange', () => { if (!choice) translate();
+if (legacyParentClampedFrom !== null) {
+  showToast(
+    messages[currentLang()].parentClampedNotice.replace('{prev}', String(legacyParentClampedFrom)),
+    { durationMs: 4200 }
+  );
+  legacyParentClampedFrom = null;
+} });
 el('help').onclick = () => dialog.showModal();
 
 const shareBtn = el('share');
@@ -224,6 +283,28 @@ function render() {
   const res = evaluateTax(state);
   state = res.config;
 
+  // R130 / R196 reviewDue yellow banner (keeps calculator open)
+  const reviewEl = el('reviewNotice');
+  if (reviewEl) {
+    const notice = res.reviewNotice || getReviewNotice();
+    const isPastDue = Boolean(notice && notice.due) ||
+      (typeof LAW_META !== 'undefined' && Boolean(LAW_META.reviewDue) &&
+        new Date().toISOString().slice(0, 10) > LAW_META.reviewDue);
+    reviewEl.hidden = !isPastDue;
+    if (isPastDue) {
+      reviewEl.textContent = t.reviewNoticeText.replace('{due}', LAW_META.reviewDue);
+    }
+  }
+  const lawMetaEl = el('lawMetaLine');
+  if (lawMetaEl && typeof LAW_META !== 'undefined') {
+    lawMetaEl.textContent = t.lawMetaTemplate
+      .replace('{year}', LAW_META.taxYear)
+      .replace('{from}', LAW_META.effectiveFrom)
+      .replace('{to}', LAW_META.effectiveTo)
+      .replace('{due}', LAW_META.reviewDue)
+      .replace('{authority}', LAW_META.authority);
+  }
+
   // Hero card
   el('taxPayableValue').textContent = formatSGD(res.taxPayable);
   const effStr = res.effectiveRate.toFixed(2);
@@ -276,7 +357,7 @@ function render() {
   // Inputs sync
   const incIn = el('incomeInput');
   if (document.activeElement !== incIn) incIn.value = String(state.income);
-  el('incomeRange').value = String(Math.min(350000, state.income));
+  syncAmountRange(el('incomeRange'), state.income, 0, 350000, 1000);
 
   const srsIn = el('srsInput');
   srsIn.max = String(res.srsCap);
@@ -383,7 +464,7 @@ el('topUpInput').oninput = () => {
 el('topUpInput').onblur = () => { el('topUpInput').value = String(state.cpfTopUp); };
 
 el('parentDown').onclick = () => setState({ parentCount: Math.max(0, state.parentCount - 1) });
-el('parentUp').onclick = () => setState({ parentCount: Math.min(4, state.parentCount + 1) });
+el('parentUp').onclick = () => setState({ parentCount: Math.min(PARENT_COUNT_MAX, state.parentCount + 1) });
 
 el('childDown').onclick = () => setState({ childCount: Math.max(0, state.childCount - 1) });
 el('childUp').onclick = () => setState({ childCount: Math.min(5, state.childCount + 1) });
@@ -463,3 +544,24 @@ window.addEventListener('unhandledrejection', () => {
 });
 
 translate();
+if (legacyParentClampedFrom !== null) {
+  showToast(
+    messages[currentLang()].parentClampedNotice.replace('{prev}', String(legacyParentClampedFrom)),
+    { durationMs: 4200 }
+  );
+  legacyParentClampedFrom = null;
+}
+
+// Anchor the original step at the accepted amount. Keep the window while
+// dragging so the opposite arrow can return to the starting amount.
+function syncAmountRange(range, value, low, high, step) {
+  const ticks = n => Math.floor(n / step + 1e-8);
+  const offset = (value - Number(range.min)) / step;
+  if (Number(range.step) !== step || value < Number(range.min) ||
+      value > Number(range.max) || Math.abs(offset - Math.round(offset)) > 1e-8) {
+    range.step = String(step);
+    range.min = String(+(value - Math.max(0, ticks(value - low)) * step).toFixed(8));
+    range.max = String(+(value + Math.max(0, ticks(high - value)) * step).toFixed(8));
+  }
+  range.value = String(value);
+}

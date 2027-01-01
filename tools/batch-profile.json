@@ -1,0 +1,64 @@
+{
+  "version": "1.0.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "SG-INCOME-TAX-AMOUNT-001: Whole non-negative SGD up to 100,000,000 with comma grouping and dot/negative rejection",
+      "regional": true
+    },
+    "incomeField": {
+      "kind": "field",
+      "basis": "SG-INCOME-TAX-FIELD-INCOME-001: Invalid SGD income retracts taxPayableMinor and recovers cleanly",
+      "regional": true
+    },
+    "parentCountField": {
+      "kind": "field",
+      "basis": "SG-INCOME-TAX-FIELD-PARENT-001: Official IRAS cap of max 2 dependants retracts parentReliefDollars when >2",
+      "regional": true
+    },
+    "bracket20kAnd30k": {
+      "kind": "boundary",
+      "basis": "SG-TAX-BOUNDARY-BRACKETS: IRAS 0%->2% at S$20,000 and 2%->3.5% at S$30,000 chargeable income",
+      "regional": true
+    },
+    "reliefCap80k": {
+      "kind": "boundary",
+      "basis": "SG-TAX-BOUNDARY-RELIEF-CAP: S$80,000 overall personal relief cap threshold",
+      "regional": true
+    },
+    "topBracket1M": {
+      "kind": "boundary",
+      "basis": "SG-TAX-BOUNDARY-TOP-24PCT: IRAS 23%->24% threshold at S$1,000,000 chargeable income",
+      "regional": true
+    },
+    "cpfSeniorYa2025Vs2026": {
+      "kind": "boundary",
+      "basis": "SG-TAX-BOUNDARY-CPF-YA: Official CPF Board employee rates (>55-60: YA2025 16% vs YA2026 17%; >60-65: YA2026 11.5%)",
+      "regional": true
+    },
+    "floatDrift13At115": {
+      "kind": "boundary",
+      "basis": "SG-TAX-BOUNDARY-FLOAT-DRIFT: Exact HALF_UP rounding on 13 * 11.5% = 1.495 -> S$1.50",
+      "regional": true
+    }
+  }
+}

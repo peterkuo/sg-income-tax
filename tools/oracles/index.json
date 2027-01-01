@@ -1,0 +1,775 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "sg-income-tax",
+  "cases": [
+    {
+      "id": "SG-TAX-LAW-SPEC-20K",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "sg-iras-ya2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC S1",
+        "https://www.iras.gov.sg/taxes/individual-income-tax/basics-of-individual-income-tax/tax-residency-and-tax-rates/individual-income-tax-rates"
+      ],
+      "input": {
+        "ya": "2026",
+        "residency": "foreigner",
+        "ageGroup": "under55",
+        "income": "21000",
+        "srs": "0",
+        "cpfTopUp": "0",
+        "nsman": "none",
+        "parentCount": "0",
+        "parentLiving": "stay",
+        "childCount": "0",
+        "wmcrMode": "none",
+        "otherRelief": "0"
+      },
+      "expected": {
+        "chargeableDollars": "20000",
+        "taxPayableMinor": "0",
+        "marginalRatePermille": "0",
+        "savingsPer1kReliefMinor": "0"
+      },
+      "derivation": [
+        "Foreigner under 55: Earned Income S$1,000, CPF S$0 -> chargeable = 21,000 - 1,000 = S$20,000",
+        "First S$20,000 taxed at 0% per IRAS YA 2026 bracket -> S$0.00"
+      ]
+    },
+    {
+      "id": "SG-TAX-LAW-SPEC-40K",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "sg-iras-ya2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC S1",
+        "https://www.iras.gov.sg/taxes/individual-income-tax/basics-of-individual-income-tax/tax-residency-and-tax-rates/individual-income-tax-rates"
+      ],
+      "input": {
+        "ya": "2026",
+        "residency": "foreigner",
+        "ageGroup": "under55",
+        "income": "41000",
+        "srs": "0",
+        "cpfTopUp": "0",
+        "nsman": "none",
+        "parentCount": "0",
+        "parentLiving": "stay",
+        "childCount": "0",
+        "wmcrMode": "none",
+        "otherRelief": "0"
+      },
+      "expected": {
+        "chargeableDollars": "40000",
+        "taxPayableMinor": "55000",
+        "marginalRatePermille": "35",
+        "savingsPer1kReliefMinor": "3500"
+      },
+      "derivation": [
+        "Chargeable = 41,000 - 1,000 = S$40,000",
+        "20k-30k: 10,000 * 2% = S$200; 30k-40k: 10,000 * 3.5% = S$350 -> total = S$550.00 (55000 cents)",
+        "Next S$1,000 relief reduces 3.5% band -> saves S$35.00"
+      ]
+    },
+    {
+      "id": "SG-TAX-LAW-SPEC-80K",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "sg-iras-ya2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC S1"
+      ],
+      "input": {
+        "ya": "2026",
+        "residency": "foreigner",
+        "ageGroup": "under55",
+        "income": "81000",
+        "srs": "0",
+        "cpfTopUp": "0",
+        "nsman": "none",
+        "parentCount": "0",
+        "parentLiving": "stay",
+        "childCount": "0",
+        "wmcrMode": "none",
+        "otherRelief": "0"
+      },
+      "expected": {
+        "chargeableDollars": "80000",
+        "taxPayableMinor": "335000",
+        "marginalRatePermille": "70",
+        "savingsPer1kReliefMinor": "7000"
+      },
+      "derivation": [
+        "Chargeable = 81,000 - 1,000 = S$80,000",
+        "550 + (80,000 - 40,000) * 7% = 550 + 2,800 = S$3,350.00 (335000 cents)"
+      ]
+    },
+    {
+      "id": "SG-TAX-LAW-SPEC-120K",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "sg-iras-ya2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC S1"
+      ],
+      "input": {
+        "ya": "2026",
+        "residency": "foreigner",
+        "ageGroup": "under55",
+        "income": "121000",
+        "srs": "0",
+        "cpfTopUp": "0",
+        "nsman": "none",
+        "parentCount": "0",
+        "parentLiving": "stay",
+        "childCount": "0",
+        "wmcrMode": "none",
+        "otherRelief": "0"
+      },
+      "expected": {
+        "chargeableDollars": "120000",
+        "taxPayableMinor": "795000",
+        "marginalRatePermille": "115",
+        "savingsPer1kReliefMinor": "11500"
+      },
+      "derivation": [
+        "Chargeable = 121,000 - 1,000 = S$120,000",
+        "3,350 + (120,000 - 80,000) * 11.5% = 3,350 + 4,600 = S$7,950.00 (795000 cents)"
+      ]
+    },
+    {
+      "id": "SG-TAX-LAW-SPEC-1100K",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "sg-iras-ya2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC S1"
+      ],
+      "input": {
+        "ya": "2026",
+        "residency": "foreigner",
+        "ageGroup": "under55",
+        "income": "1101000",
+        "srs": "0",
+        "cpfTopUp": "0",
+        "nsman": "none",
+        "parentCount": "0",
+        "parentLiving": "stay",
+        "childCount": "0",
+        "wmcrMode": "none",
+        "otherRelief": "0"
+      },
+      "expected": {
+        "chargeableDollars": "1100000",
+        "taxPayableMinor": "22315000",
+        "marginalRatePermille": "240",
+        "savingsPer1kReliefMinor": "24000"
+      },
+      "derivation": [
+        "Chargeable = 1,101,000 - 1,000 = S$1,100,000",
+        "Cumulative up to S$1,000,000 = 0+200+350+2800+4600+6000+7200+7600+7800+8000+39600+115000 = S$199,150",
+        "Excess S$100,000 * 24% = S$24,000 -> total = S$223,150.00 (22315000 cents)"
+      ]
+    },
+    {
+      "id": "SG-TAX-SCPR-120K-YA2026",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "sg-iras-ya2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC S1",
+        "CPF Board 2025 Annual Wage Ceiling S$102,000"
+      ],
+      "input": {
+        "ya": "2026",
+        "residency": "scpr",
+        "ageGroup": "under55",
+        "income": "120000",
+        "srs": "0",
+        "cpfTopUp": "0",
+        "nsman": "none",
+        "parentCount": "0",
+        "parentLiving": "stay",
+        "childCount": "0",
+        "wmcrMode": "none",
+        "otherRelief": "0"
+      },
+      "expected": {
+        "earnedIncomeDollars": "1000",
+        "cpfReliefDollars": "20400",
+        "allowedReliefDollars": "21400",
+        "chargeableDollars": "98600",
+        "taxPayableMinor": "548900",
+        "effectiveRateBps": "457",
+        "netAfterTaxAndCpfMinor": "9411100",
+        "savingsPer1kReliefMinor": "11500"
+      },
+      "derivation": [
+        "CPF wage subject = min(120,000, 102,000) = 102,000 * 20% = S$20,400",
+        "Allowed reliefs = 1,000 + 20,400 = S$21,400 -> chargeable = S$98,600",
+        "Tax = 3,350 + 18,600 * 11.5% = 3,350 + 2,139 = S$5,489.00",
+        "Effective rate = 5,489 / 120,000 = 4.574166...% -> 457 bps",
+        "Net after CPF & tax = 120,000 - 20,400 - 5,489 = S$94,111.00"
+      ]
+    },
+    {
+      "id": "SG-TAX-FOREIGNER-150K-SRS-MAX",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "sg-iras-ya2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "IRAS SRS Cap Foreigner S$35,700",
+        "LAW-SPEC S1"
+      ],
+      "input": {
+        "ya": "2026",
+        "residency": "foreigner",
+        "ageGroup": "under55",
+        "income": "150000",
+        "srs": "35700",
+        "cpfTopUp": "16000",
+        "nsman": "key",
+        "parentCount": "0",
+        "parentLiving": "stay",
+        "childCount": "0",
+        "wmcrMode": "none",
+        "otherRelief": "0"
+      },
+      "expected": {
+        "cpfReliefDollars": "0",
+        "cpfTopUpReliefDollars": "0",
+        "nsmanReliefDollars": "0",
+        "srsReliefDollars": "35700",
+        "allowedReliefDollars": "36700",
+        "chargeableDollars": "113300",
+        "taxPayableMinor": "717950",
+        "netAfterTaxAndCpfMinor": "14282050"
+      },
+      "derivation": [
+        "Foreigner: CPF, RSTU Top-Up, NSman forced to S$0; SRS cap = S$35,700",
+        "Allowed = 1,000 + 35,700 = S$36,700 -> chargeable = S$113,300",
+        "Tax = 3,350 + 33,300 * 11.5% = 3,350 + 3,829.50 = S$7,179.50"
+      ]
+    },
+    {
+      "id": "SG-TAX-SENIOR-55TO59-YA2025-16PCT",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "sg-iras-ya2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "https://www.cpf.gov.sg/employer/employer-obligations/how-much-cpf-contributions-to-pay"
+      ],
+      "input": {
+        "ya": "2025",
+        "residency": "scpr",
+        "ageGroup": "55to59",
+        "income": "100000",
+        "srs": "0",
+        "cpfTopUp": "0",
+        "nsman": "none",
+        "parentCount": "0",
+        "parentLiving": "stay",
+        "childCount": "0",
+        "wmcrMode": "none",
+        "otherRelief": "0"
+      },
+      "expected": {
+        "earnedIncomeDollars": "6000",
+        "cpfRatePermille": "160",
+        "cpfReliefDollars": "16000",
+        "chargeableDollars": "78000",
+        "taxPayableMinor": "321000"
+      },
+      "derivation": [
+        "YA 2025 taxes 2024 income; CPF Board 2024 employee rate (>55 to 60) = 16% (fixes legacy off-by-one-year bug of 17%)",
+        "Earned = 6,000; CPF = 100,000 * 16% = 16,000 -> chargeable = 78,000",
+        "Tax = 550 + 38,000 * 7% = S$3,210.00"
+      ]
+    },
+    {
+      "id": "SG-TAX-SENIOR-55TO59-YA2026-17PCT",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "sg-iras-ya2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "https://www.cpf.gov.sg/employer/employer-obligations/how-much-cpf-contributions-to-pay"
+      ],
+      "input": {
+        "ya": "2026",
+        "residency": "scpr",
+        "ageGroup": "55to59",
+        "income": "100000",
+        "srs": "0",
+        "cpfTopUp": "0",
+        "nsman": "none",
+        "parentCount": "0",
+        "parentLiving": "stay",
+        "childCount": "0",
+        "wmcrMode": "none",
+        "otherRelief": "0"
+      },
+      "expected": {
+        "earnedIncomeDollars": "6000",
+        "cpfRatePermille": "170",
+        "cpfReliefDollars": "17000",
+        "chargeableDollars": "77000",
+        "taxPayableMinor": "314000"
+      },
+      "derivation": [
+        "YA 2026 taxes 2025 income; CPF Board 2025 employee rate (>55 to 60) = 17% (fixes legacy off-by-one-year bug of 18%)",
+        "Earned = 6,000; CPF = 100,000 * 17% = 17,000 -> chargeable = 77,000",
+        "Tax = 550 + 37,000 * 7% = S$3,140.00"
+      ]
+    },
+    {
+      "id": "SG-TAX-SENIOR-60TO65-YA2025-10P5PCT",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "sg-iras-ya2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "https://www.cpf.gov.sg/employer/employer-obligations/how-much-cpf-contributions-to-pay"
+      ],
+      "input": {
+        "ya": "2025",
+        "residency": "scpr",
+        "ageGroup": "60to65",
+        "income": "100000",
+        "srs": "0",
+        "cpfTopUp": "0",
+        "nsman": "none",
+        "parentCount": "0",
+        "parentLiving": "stay",
+        "childCount": "0",
+        "wmcrMode": "none",
+        "otherRelief": "0"
+      },
+      "expected": {
+        "earnedIncomeDollars": "8000",
+        "cpfRatePermille": "105",
+        "cpfReliefDollars": "10500",
+        "chargeableDollars": "81500",
+        "taxPayableMinor": "352250"
+      },
+      "derivation": [
+        "YA 2025 taxes 2024 income; CPF Board 2024 employee rate (>60 to 65) = 10.5% (fixes legacy 11.5%)",
+        "Earned = 8,000; CPF = 10,500 -> chargeable = 81,500",
+        "Tax = 3,350 + 1,500 * 11.5% = 3,350 + 172.50 = S$3,522.50"
+      ]
+    },
+    {
+      "id": "SG-TAX-SENIOR-60TO65-YA2026-11P5PCT",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "sg-iras-ya2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "https://www.cpf.gov.sg/employer/employer-obligations/how-much-cpf-contributions-to-pay"
+      ],
+      "input": {
+        "ya": "2026",
+        "residency": "scpr",
+        "ageGroup": "60to65",
+        "income": "100000",
+        "srs": "0",
+        "cpfTopUp": "0",
+        "nsman": "none",
+        "parentCount": "0",
+        "parentLiving": "stay",
+        "childCount": "0",
+        "wmcrMode": "none",
+        "otherRelief": "0"
+      },
+      "expected": {
+        "earnedIncomeDollars": "8000",
+        "cpfRatePermille": "115",
+        "cpfReliefDollars": "11500",
+        "chargeableDollars": "80500",
+        "taxPayableMinor": "340750"
+      },
+      "derivation": [
+        "YA 2026 taxes 2025 income; CPF Board 2025 employee rate (>60 to 65) = 11.5% (fixes legacy 12.5%)",
+        "Earned = 8,000; CPF = 11,500 -> chargeable = 80,500",
+        "Tax = 3,350 + 500 * 11.5% = 3,350 + 57.50 = S$3,407.50"
+      ]
+    },
+    {
+      "id": "SG-TAX-RELIEF-CAP-80K-HIT",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "sg-iras-ya2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC S2",
+        "https://www.iras.gov.sg/taxes/individual-income-tax/basics-of-individual-income-tax/tax-reliefs-rebates-and-deductions/personal-income-tax-relief-cap"
+      ],
+      "input": {
+        "ya": "2026",
+        "residency": "scpr",
+        "ageGroup": "under55",
+        "income": "200000",
+        "srs": "15300",
+        "cpfTopUp": "16000",
+        "nsman": "key",
+        "parentCount": "2",
+        "parentLiving": "stay",
+        "childCount": "2",
+        "wmcrMode": "flat2024",
+        "otherRelief": "5000"
+      },
+      "expected": {
+        "rawTotalReliefDollars": "106700",
+        "allowedReliefDollars": "80000",
+        "reliefOverflowDollars": "26700",
+        "capHit": true,
+        "chargeableDollars": "120000",
+        "taxPayableMinor": "795000",
+        "savingsPer1kReliefMinor": "0"
+      },
+      "derivation": [
+        "Sum: 1,000 + 20,400 + 15,300 + 16,000 + 5,000 + 18,000 + (12,000+14,000) + 5,000 = S$106,700",
+        "Capped at S$80,000 (overflow S$26,700) -> chargeable = 200,000 - 80,000 = S$120,000",
+        "Tax = S$7,950.00; next S$1,000 relief saves S$0"
+      ]
+    },
+    {
+      "id": "SG-TAX-FLOAT-DRIFT-13-AT-11P5PCT",
+      "kind": "historical-regression",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "sg-iras-ya2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC S1",
+        "HALF_UP cent rounding"
+      ],
+      "input": {
+        "ya": "2026",
+        "residency": "foreigner",
+        "ageGroup": "under55",
+        "income": "81013",
+        "srs": "0",
+        "cpfTopUp": "0",
+        "nsman": "none",
+        "parentCount": "0",
+        "parentLiving": "stay",
+        "childCount": "0",
+        "wmcrMode": "none",
+        "otherRelief": "0"
+      },
+      "expected": {
+        "chargeableDollars": "80013",
+        "taxPayableMinor": "335150"
+      },
+      "derivation": [
+        "Chargeable = 81,013 - 1,000 = S$80,013",
+        "Up to 80,000 = S$3,350.00; slice 13 * 11.5% = 1.495 -> HALF_UP S$1.50 (150 cents)",
+        "Total = S$3,351.50 (335150 cents), verified with exact BigInt HALF_UP arithmetic (zero float drift)"
+      ]
+    },
+    {
+      "id": "SG-TAX-WMCR-PCT-50K-CHILD-CAP",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "sg-iras-ya2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "IRAS QCR+WMCR S$50,000 cap per child",
+        "LAW-SPEC S1"
+      ],
+      "input": {
+        "ya": "2026",
+        "residency": "foreigner",
+        "ageGroup": "under55",
+        "income": "300000",
+        "srs": "0",
+        "cpfTopUp": "0",
+        "nsman": "none",
+        "parentCount": "0",
+        "parentLiving": "stay",
+        "childCount": "2",
+        "wmcrMode": "pctPre2024",
+        "otherRelief": "0"
+      },
+      "expected": {
+        "childReliefDollars": "99000",
+        "allowedReliefDollars": "80000",
+        "capHit": true,
+        "chargeableDollars": "220000",
+        "taxPayableMinor": "2495000"
+      },
+      "derivation": [
+        "Child 1: 4,000 + 15%*300k (45,000) = 49,000; Child 2: min(50,000, 4,000 + 20%*300k) = 50,000 -> total 99,000",
+        "Personal relief capped at S$80,000 -> chargeable = S$220,000",
+        "Tax = 21,150 + 20,000 * 19% = 21,150 + 3,800 = S$24,950.00"
+      ]
+    }
+  ],
+  "r230Probes": {
+    "amount": {
+      "basis": "SG-INCOME-TAX-AMOUNT-001: Whole non-negative SGD up to 100,000,000 with comma grouping and dot/negative rejection",
+      "digits": 0,
+      "decimal": ".",
+      "allowGrouping": true,
+      "allowSpaceGrouping": false,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "max": "100000000",
+      "grouped": [
+        "96,000",
+        96000
+      ],
+      "extra": [
+        [
+          "1,234,567",
+          1234567
+        ],
+        [
+          "96000.50",
+          null
+        ],
+        [
+          "96,00",
+          null
+        ],
+        [
+          "-1",
+          null
+        ],
+        [
+          "100000000",
+          100000000
+        ],
+        [
+          "100000001",
+          null
+        ]
+      ]
+    },
+    "fields": {
+      "incomeField": {
+        "basis": "SG-INCOME-TAX-FIELD-INCOME-001: Invalid SGD income retracts taxPayableMinor and recovers cleanly",
+        "field": "income",
+        "outputId": "taxPayableMinor",
+        "valid": [
+          "120000",
+          548900
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "120000.5",
+            null
+          ],
+          [
+            "100000001",
+            null
+          ],
+          [
+            "0",
+            0
+          ],
+          [
+            "120,000",
+            548900
+          ]
+        ]
+      },
+      "parentCountField": {
+        "basis": "SG-INCOME-TAX-FIELD-PARENT-001: Official IRAS cap of max 2 dependants retracts parentReliefDollars when >2",
+        "field": "parentCount",
+        "outputId": "parentReliefDollars",
+        "valid": [
+          "2",
+          18000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "3",
+            null
+          ],
+          [
+            "1.5",
+            null
+          ],
+          [
+            "0",
+            0
+          ],
+          [
+            "1",
+            9000
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "bracket20kAnd30k": {
+        "basis": "SG-TAX-BOUNDARY-BRACKETS: IRAS 0%->2% at S$20,000 and 2%->3.5% at S$30,000 chargeable income",
+        "field": "income",
+        "outputId": "taxPayableMinor",
+        "before": [
+          {
+            "residency": "foreigner",
+            "income": "21000"
+          },
+          0
+        ],
+        "at": [
+          {
+            "residency": "foreigner",
+            "income": "21001"
+          },
+          2
+        ],
+        "after": [
+          {
+            "residency": "foreigner",
+            "income": "31001"
+          },
+          20004
+        ]
+      },
+      "reliefCap80k": {
+        "basis": "SG-TAX-BOUNDARY-RELIEF-CAP: S$80,000 overall personal relief cap threshold",
+        "field": "otherRelief",
+        "outputId": "capHit",
+        "before": [
+          {
+            "residency": "scpr",
+            "ageGroup": "under55",
+            "income": "120000",
+            "otherRelief": "58600"
+          },
+          false
+        ],
+        "at": [
+          {
+            "residency": "scpr",
+            "ageGroup": "under55",
+            "income": "120000",
+            "otherRelief": "58601"
+          },
+          true
+        ],
+        "after": [
+          {
+            "residency": "scpr",
+            "ageGroup": "under55",
+            "income": "120000",
+            "otherRelief": "60000"
+          },
+          true
+        ]
+      },
+      "topBracket1M": {
+        "basis": "SG-TAX-BOUNDARY-TOP-24PCT: IRAS 23%->24% threshold at S$1,000,000 chargeable income",
+        "field": "income",
+        "outputId": "taxPayableMinor",
+        "before": [
+          {
+            "residency": "foreigner",
+            "income": "1001000"
+          },
+          19915000
+        ],
+        "at": [
+          {
+            "residency": "foreigner",
+            "income": "1001001"
+          },
+          19915024
+        ],
+        "after": [
+          {
+            "residency": "foreigner",
+            "income": "1101000"
+          },
+          22315000
+        ]
+      },
+      "cpfSeniorYa2025Vs2026": {
+        "basis": "SG-TAX-BOUNDARY-CPF-YA: Official CPF Board employee rates (>55-60: YA2025 16% vs YA2026 17%; >60-65: YA2026 11.5%)",
+        "field": "ya",
+        "outputId": "cpfReliefDollars",
+        "before": [
+          {
+            "ya": "2025",
+            "residency": "scpr",
+            "ageGroup": "55to59",
+            "income": "100000"
+          },
+          16000
+        ],
+        "at": [
+          {
+            "ya": "2026",
+            "residency": "scpr",
+            "ageGroup": "55to59",
+            "income": "100000"
+          },
+          17000
+        ],
+        "after": [
+          {
+            "ya": "2026",
+            "residency": "scpr",
+            "ageGroup": "60to65",
+            "income": "100000"
+          },
+          11500
+        ]
+      },
+      "floatDrift13At115": {
+        "basis": "SG-TAX-BOUNDARY-FLOAT-DRIFT: Exact HALF_UP rounding on 13 * 11.5% = 1.495 -> S$1.50",
+        "field": "income",
+        "outputId": "taxPayableMinor",
+        "before": [
+          {
+            "residency": "foreigner",
+            "income": "81012"
+          },
+          335138
+        ],
+        "at": [
+          {
+            "residency": "foreigner",
+            "income": "81013"
+          },
+          335150
+        ],
+        "after": [
+          {
+            "residency": "foreigner",
+            "income": "81014"
+          },
+          335161
+        ]
+      }
+    }
+  }
+}

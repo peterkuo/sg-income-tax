@@ -10,6 +10,7 @@ import { validateDirectoryNames } from './directory-names.mjs';
 
 const { messages, detectLanguage } = createRequire(import.meta.url)('../locales.js');
 const calc = createRequire(import.meta.url)('../calc.js');
+const oraclesDoc = JSON.parse(readFileSync('tools/oracles/index.json', 'utf8'));
 const read = file => readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
 
 test('manual update instructions require a visible update control', () => {
@@ -75,12 +76,25 @@ test('IRAS reliefs, CPF ceilings, YA 2025 vs 2026 senior rates, and $80k cap', (
   assert.equal(fr.reliefs.srs, 35700);
   assert.equal(fr.reliefs.allowed, 36700); // $1,000 earned + $35,700 SRS
 
-  // YA 2025 vs YA 2026 CPF rate difference for 55-59 & 60-65
+  // YA 2025 (2024 income) vs YA 2026 (2025 income) official CPF Board rates
   const ya25 = calc.evaluateTax({ ya: '2025', residency: 'scpr', ageGroup: '55to59', income: 100000 });
   const ya26 = calc.evaluateTax({ ya: '2026', residency: 'scpr', ageGroup: '55to59', income: 100000 });
   assert.equal(ya25.reliefs.earnedIncome, 6000);
-  assert.equal(ya25.reliefs.cpf, 17000);
-  assert.equal(ya26.reliefs.cpf, 18000);
+  assert.equal(ya25.reliefs.cpf, 16000);
+  assert.equal(ya26.reliefs.cpf, 17000);
+  const ya25Senior = calc.evaluateTax({ ya: '2025', residency: 'scpr', ageGroup: '60to65', income: 100000 });
+  const ya26Senior = calc.evaluateTax({ ya: '2026', residency: 'scpr', ageGroup: '60to65', income: 100000 });
+  assert.equal(ya25Senior.reliefs.cpf, 10500);
+  assert.equal(ya26Senior.reliefs.cpf, 11500);
+
+  // Exact BigInt HALF_UP rounding on 13 * 11.5% = 1.495 -> 1.50
+  const driftCase = calc.evaluateTax({ ya: '2026', residency: 'foreigner', ageGroup: 'under55', income: 81013 });
+  assert.equal(driftCase.taxPayable, 3351.5);
+
+  // Parent Relief official IRAS cap: max 2 dependants
+  assert.equal(calc.PARENT_COUNT_MAX, 2);
+  assert.equal(calc.evaluateTax({ parentCount: 4, parentLiving: 'stay' }).reliefs.parent, 18000);
+  assert.equal(calc.evaluateStrict({ ...calc.toEngineInput(calc.normalizeConfig({})), parentCount: '3' }).ok, false);
 
   // $80,000 personal relief cap enforcement
   const capped = calc.evaluateTax({
@@ -102,6 +116,37 @@ test('IRAS reliefs, CPF ceilings, YA 2025 vs 2026 senior rates, and $80k cap', (
   assert.equal(capped.reliefs.capHit, true);
   assert.equal(capped.chargeableIncome, 120000);
   assert.equal(capped.savingsPer1kRelief, 0);
+});
+
+test('LAW_META, independent oracles, and lossless v1->v2 migration/rollback', () => {
+  for (const key of ['region', 'taxYear', 'effectiveFrom', 'effectiveTo', 'reviewDue', 'authority', 'officialUrl']) {
+    assert.ok(String(calc.LAW_META[key] || '').trim(), 'LAW_META missing ' + key);
+  }
+  assert.equal(calc.LAW_META.region, 'SG');
+  assert.equal(oraclesDoc.appId, 'sg-income-tax');
+  assert.ok(oraclesDoc.cases.length >= 14);
+  for (const oc of oraclesDoc.cases) {
+    const res = calc.evaluateStrict(oc.input, { evaluationDate: oc.evaluationDate });
+    assert.equal(res.ok, true, oc.id + ' should evaluate cleanly');
+    for (const [k, want] of Object.entries(oc.expected)) {
+      const got = res.outputs[k];
+      assert.equal(typeof got === 'bigint' ? got.toString() : got, typeof want === 'number' ? String(want) : want, oc.id + ' ' + k);
+    }
+  }
+  // v1 -> v2 round-trip and legacy parentCount > 2 clamp flag
+  const v2 = calc.migrateStateV1ToV2({
+    schemaVersion: 1, ya: '2026', residency: 'scpr', ageGroup: '55to59',
+    income: 120000, srs: 5000, cpfTopUp: 8000, nsman: 'active',
+    parentCount: 2, parentLiving: 'stay', childCount: 1, wmcrMode: 'flat2024', otherRelief: 0
+  });
+  assert.equal(calc.isValidStateV2(v2), true);
+  const proj = calc.projectStateV2ToV1(v2);
+  assert.equal(proj.lossless, true);
+  assert.equal(proj.v1State.income, 120000);
+  const clampedV2 = calc.migrateStateV1ToV2({ schemaVersion: 1, income: 120000, parentCount: 4 });
+  assert.equal(clampedV2.values.parentCount, '2');
+  assert.equal(clampedV2.legacyParentCountClamped, 4);
+  assert.equal(calc.projectStateV2ToV1(clampedV2).lossless, false);
 });
 
 test('one portable file with same version, full license, and dual-traffic whitelist', () => {
